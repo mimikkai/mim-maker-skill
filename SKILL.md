@@ -45,14 +45,16 @@ mim.columns = {
     A = {
         label = "Column Name",
         description = "What this column contains",
-        field_type = "STRING",  -- STRING | NUMBER | BOOLEAN | DATE
+        field_type = "TEXT",  -- TEXT | NUMBER | SELECT | BOOLEAN
+        params = { editor = "single", max_length = 200 },
         is_required = true,
         read_only = false
     },
     B = {
         label = "Another Column",
         description = "Description",
-        field_type = "NUMBER",
+        field_type = "SELECT",
+        params = { options = { "one", "two" }, multiple = false },
         is_required = false,
         read_only = false
     }
@@ -223,12 +225,60 @@ Do NOT include for:
 
 ## Column Field Types
 
-| Type | Description | Examples |
-|------|-------------|----------|
-| STRING | Text values | names, descriptions, categories |
-| NUMBER | Numeric values | prices, quantities, IDs |
-| BOOLEAN | True/false values | is_active, is_verified |
-| DATE | Date values | created_at, updated_at |
+All extra field settings live in one `params` table.
+
+| Type | Description | Params | Examples |
+|------|-------------|--------|----------|
+| TEXT | Text values | `editor = "single" \| "markdown"`, `max_length` | names, descriptions, URLs, colors, files |
+| NUMBER | Numeric values | `min`, `max`, `step` | prices, quantities |
+| SELECT | Fixed list of choices | `options`, `multiple` | categories, statuses, tags |
+| BOOLEAN | True/false values | — | is_active, is_verified |
+| DATE | Platform-only date type, absent from the mim.lua starter example | — | created_at, updated_at |
+
+- Colour, file and link fields are `TEXT` with params — there are no separate types.
+- `editor` defaults to `"single"`: one word or several words on one line.
+- `multiple` defaults to `false`. A single SELECT value is a plain string (`"Продукты"`).
+  With `multiple = true` the value is still one string, choices comma-separated:
+  `"Скидка, Хит"`. The same form applies to `mim.variables` defaults.
+- `mim.entry` rows follow the column type: `B = "Продукты"`, `F = "Новинка, Хит"`.
+  Optional fields are simply omitted from a row.
+
+```lua
+B = {
+    field_type = "SELECT",
+    params = { options = { "Электроника", "Продукты" }, multiple = false }
+},
+F = {
+    field_type = "SELECT",
+    params = { options = { "Скидка", "Новинка", "Хит" }, multiple = true }
+}
+```
+
+## Prompt Variables
+
+`mim.variables` declares prompt parameters; their `default` values are substituted
+into `mim.prompt` where `{name}` appears. Fields are described like columns —
+`label`, `description`, `field_type`, `params` — plus `default`.
+
+```lua
+mim.variables = {
+    currency = {
+        label = "Валюта",
+        description = "Валюта цен в ответе",
+        field_type = "TEXT",
+        default = "руб"
+    },
+    lang = {
+        label = "Языки ответа",
+        field_type = "SELECT",
+        params = { options = { "ru", "en" }, multiple = true },
+        default = "ru, en"  -- default is always a string
+    }
+}
+
+mim.prompt = ([[... Языки ответа: {lang}. ...
+]]):gsub("{([%w_]+)}", function(name) local v = mim.variables[name]; return v and v.default ~= nil and tostring(v.default) end)
+```
 
 ## Example Configurations
 
@@ -236,10 +286,11 @@ Do NOT include for:
 
 ```lua
 mim.columns = {
-    A = { label = "Название", description = "Наименование товара", field_type = "STRING", is_required = true, read_only = false },
-    B = { label = "Категория", description = "Категория товара", field_type = "STRING", is_required = true, read_only = false },
-    C = { label = "Цена", description = "Цена в рублях", field_type = "NUMBER", is_required = true, read_only = false },
-    D = { label = "Штрихкод", description = "EAN-13 штрихкод", field_type = "STRING", is_required = false, read_only = true }
+    A = { label = "Название", description = "Наименование товара", field_type = "TEXT", params = { editor = "single", max_length = 200 }, is_required = true, read_only = false },
+    B = { label = "Категория", description = "Категория товара", field_type = "SELECT", params = { options = { "Молочные", "Хлеб", "Напитки", "Прочее" }, multiple = false }, is_required = true, read_only = false },
+    C = { label = "Цена", description = "Цена в рублях", field_type = "NUMBER", params = { min = 0, max = 1000000, step = 1 }, is_required = true, read_only = false },
+    D = { label = "Штрихкод", description = "EAN-13 штрихкод", field_type = "TEXT", params = { editor = "single", max_length = 13 }, is_required = false, read_only = true },
+    E = { label = "Метки", description = "Одна или несколько меток", field_type = "SELECT", params = { options = { "Скидка", "Новинка", "Хит" }, multiple = true }, is_required = false, read_only = false }
 }
 
 mim.prompt = [[
@@ -296,11 +347,11 @@ special_cases:
 
 ```lua
 mim.columns = {
-    A = { label = "Товар", description = "Название товара для поиска", field_type = "STRING", is_required = true, read_only = false },
-    B = { label = "Артикул", description = "Артикул товара", field_type = "STRING", is_required = false, read_only = false },
+    A = { label = "Товар", description = "Название товара для поиска", field_type = "TEXT", params = { editor = "single", max_length = 200 }, is_required = true, read_only = false },
+    B = { label = "Артикул", description = "Артикул товара", field_type = "TEXT", params = { editor = "single", max_length = 64 }, is_required = false, read_only = false },
     C = { label = "Найдено", description = "Найден ли товар", field_type = "BOOLEAN", is_required = false, read_only = true },
-    D = { label = "Цена на сайте", description = "Цена с сайта", field_type = "NUMBER", is_required = false, read_only = true },
-    E = { label = "URL", description = "Ссылка на товар", field_type = "STRING", is_required = false, read_only = true }
+    D = { label = "Цена на сайте", description = "Цена с сайта", field_type = "NUMBER", params = { min = 0, step = 1 }, is_required = false, read_only = true },
+    E = { label = "URL", description = "Ссылка на товар", field_type = "TEXT", params = { editor = "single" }, is_required = false, read_only = true }
 }
 
 mim.prompt = [[
@@ -358,8 +409,8 @@ special_cases:
 
 ```lua
 mim.columns = {
-    A = { label = "ФИО", description = "Полное имя сотрудника", field_type = "STRING", is_required = true, read_only = false },
-    B = { label = "Email", description = "Рабочий email", field_type = "STRING", is_required = true, read_only = false },
+    A = { label = "ФИО", description = "Полное имя сотрудника", field_type = "TEXT", params = { editor = "single", max_length = 120 }, is_required = true, read_only = false },
+    B = { label = "Email", description = "Рабочий email", field_type = "TEXT", params = { editor = "single", max_length = 80 }, is_required = true, read_only = false },
     C = { label = "Дата приёма", description = "Дата начала работы", field_type = "DATE", is_required = true, read_only = true },
     D = { label = "Активен", description = "Работает ли сейчас", field_type = "BOOLEAN", is_required = true, read_only = false }
 }
