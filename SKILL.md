@@ -233,9 +233,8 @@ All extra field settings live in one `params` table.
 | NUMBER | Numeric values | `min`, `max`, `step` | prices, quantities |
 | SELECT | Fixed list of choices | `options`, `multiple` | categories, statuses, tags |
 | BOOLEAN | True/false values | — | is_active, is_verified |
-| DATE | Platform-only date type, absent from the mim.lua starter example | — | created_at, updated_at |
 
-- Colour, file and link fields are `TEXT` with params — there are no separate types.
+- Colour, file, link and date fields are `TEXT` with params — there are no separate types.
 - `editor` defaults to `"single"`: one word or several words on one line.
 - `multiple` defaults to `false`. A single SELECT value is a plain string (`"Продукты"`).
   With `multiple = true` the value is still one string, choices comma-separated:
@@ -411,7 +410,7 @@ special_cases:
 mim.columns = {
     A = { label = "ФИО", description = "Полное имя сотрудника", field_type = "TEXT", params = { editor = "single", max_length = 120 }, is_required = true, read_only = false },
     B = { label = "Email", description = "Рабочий email", field_type = "TEXT", params = { editor = "single", max_length = 80 }, is_required = true, read_only = false },
-    C = { label = "Дата приёма", description = "Дата начала работы", field_type = "DATE", is_required = true, read_only = true },
+    C = { label = "Дата приёма", description = "Дата начала работы в формате ДД.ММ.ГГГГ", field_type = "TEXT", params = { editor = "single", max_length = 10 }, is_required = true, read_only = true },
     D = { label = "Активен", description = "Работает ли сейчас", field_type = "BOOLEAN", is_required = true, read_only = false }
 }
 
