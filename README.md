@@ -18,6 +18,16 @@ npx skills add mimikkai/mim-maker-skill -g
 npx skills add mimikkai/mim-maker-skill
 ```
 
+## Удалённое использование
+
+Скилл можно подключить без клонирования — по прямой ссылке на `SKILL.md`:
+
+```
+https://raw.githubusercontent.com/mimikkai/mim-maker-skill/refs/heads/main/SKILL.md
+```
+
+Ссылка всегда отдаёт актуальную версию из `main`.
+
 ## Что делает скилл
 
 Помогает создавать и редактировать `mim.lua` — конфигурационные файлы ("мимы") для сценариев MimikkAi:
